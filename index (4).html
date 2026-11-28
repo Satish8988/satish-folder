@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notes & Reminders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--text:#1d2330;--muted:#6b7280;--line:#e5e7eb;--accent:#4f46e5;--danger:#dc2626;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05)}
+:root[data-theme=dark]{--bg:#0f1218;--panel:#1a1f2b;--text:#e8eaf0;--muted:#98a1b3;--line:#2b3242;--shadow:0 1px 3px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;padding:12px 20px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 8px 0 0}
+.search{flex:1;min-width:180px;max-width:420px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--danger)}
+select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:20px;max-width:1200px;margin:0 auto;padding:20px}
+aside{position:sticky;top:76px;align-self:start}
+aside button{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+aside button:hover{background:var(--line)}
+aside button.active{background:var(--accent);color:#fff}
+aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border-radius:12px;padding:14px;box-shadow:var(--shadow);border-top:4px solid var(--c,#4f46e5);display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.card h4{margin:0;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.card p{margin:0;color:var(--muted);white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;word-break:break-word}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;margin-top:4px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+.chip.due{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.chip.over{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+.chip.done{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.actions{display:flex;gap:4px;margin-top:auto;padding-top:6px}
+.actions button{border:0;background:none;cursor:pointer;padding:4px 6px;border-radius:6px;color:var(--muted)}
+.actions button:hover{background:var(--bg);color:var(--text)}
+.empty{text-align:center;color:var(--muted);padding:60px 0}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);background:var(--panel);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+form{display:flex;flex-direction:column;gap:12px;padding:20px}
+form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+form input,form textarea{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+textarea{min-height:140px;resize:vertical}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.colors{display:flex;gap:8px}
+.colors label{flex-direction:row}
+.colors input{display:none}
+.colors span{width:26px;height:26px;border-radius:50%;background:var(--c);cursor:pointer;border:3px solid transparent}
+.colors input:checked+span{border-color:var(--text)}
+.foot{display:flex;justify-content:flex-end;gap:8px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:20}
+.toast{background:var(--text);color:var(--bg);padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);max-width:320px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}aside{position:static;display:flex;flex-wrap:wrap;gap:4px}aside h3{display:none}aside button{width:auto}}
+
+/* ===== brand + app polish ===== */
+:root{--accent:#2447F5;--brand:#FFC93C;--ink:#1B1B1F;--display:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif}
+:root[data-theme=dark]{--accent:#6C84FF}
+body{font-family:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.brand{display:flex;align-items:center;gap:9px;font:800 20px/1 var(--display);letter-spacing:-.01em;margin-right:6px}
+.logo{width:22px;height:22px;border-radius:6px 6px 6px 2px;background:var(--brand);box-shadow:inset -3px -3px 0 rgba(0,0,0,.14);display:inline-block;transform:rotate(-6deg)}
+#who{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:5px 12px;color:var(--text)!important;font-weight:600}
+#who:empty{display:none}
+.card{background:color-mix(in srgb,var(--c) 17%,var(--panel));border:1px solid color-mix(in srgb,var(--c) 38%,var(--line));border-top:5px solid var(--c);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.card h4{font-family:var(--display);font-size:17px;letter-spacing:-.01em}
+.card p{color:color-mix(in srgb,var(--text) 72%,transparent)}
+.chip{background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.empty{font-family:var(--display);font-size:18px}
+aside button.active{background:var(--ink);color:#fff}
+:root[data-theme=dark] aside button.active{background:var(--brand);color:#1B1B1F}
+
+[hidden]{display:none!important}
+/* ===== welcome / register screen ===== */
+dialog#auth{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--panel);overflow:auto;box-shadow:none}
+dialog#auth::backdrop{background:var(--panel)}
+.auth-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);min-height:100%}
+.auth-hero{background:var(--brand);color:var(--ink);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;gap:28px;position:relative;overflow:hidden}
+.auth-hero .brand{font-size:24px}
+.auth-hero .logo{width:28px;height:28px;background:var(--ink);box-shadow:none}
+.hero-copy{max-width:620px;margin-top:clamp(0px,4vh,40px)}
+.hero-copy h1{font:800 clamp(38px,4.6vw,62px)/1 var(--display);letter-spacing:-.03em;margin:0 0 18px}
+.hero-copy p{font-size:18px;line-height:1.5;margin:0 0 22px;max-width:46ch}
+.feats{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15.5px}
+.feats li{padding-left:22px;position:relative}
+.feats li::before{content:"";position:absolute;left:0;top:.42em;width:9px;height:9px;border-radius:2px;background:var(--ink);transform:rotate(45deg)}
+.stack{position:relative;height:250px;margin-top:auto}
+.sn{position:absolute;width:210px;padding:15px 16px;border-radius:4px 4px 14px 4px;display:flex;flex-direction:column;gap:3px;box-shadow:0 10px 24px rgba(60,40,0,.2);color:var(--ink);animation:drop .7s cubic-bezier(.2,.9,.3,1.2) both}
+.sn b{font:700 17px/1.2 var(--display)}.sn span{font-size:14px;opacity:.78}
+.s1{left:0;top:20px;background:#FF8FA3;transform:rotate(-5deg);animation-delay:.05s}
+.s2{left:190px;top:0;background:#fff;transform:rotate(3deg);animation-delay:.18s}
+.s3{left:370px;top:34px;background:#7CC4FF;transform:rotate(-2deg);animation-delay:.31s}
+.s4{left:120px;top:128px;background:#B79CFF;transform:rotate(4deg);animation-delay:.44s}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) rotate(0)}}
+@media (prefers-reduced-motion:reduce){.sn{animation:none}.card{transition:none}}
+.auth-panel{display:flex;align-items:center;justify-content:center;padding:clamp(20px,4vw,48px);background:var(--panel)}
+#authform{width:100%;max-width:400px;padding:0;gap:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:6px}
+.seg button{border:0;background:none;padding:10px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+:root[data-theme=dark] .seg button.on{background:var(--brand);color:#1B1B1F}
+#authform h2{font:800 30px/1.1 var(--display);letter-spacing:-.02em;margin:6px 0 0}
+#authform .sub{margin:0 0 4px;color:var(--muted)}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--text)}
+#authform .fld input{padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;background:var(--bg);font-size:16px;font-weight:400;width:100%}
+#authform .fld input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.pw{position:relative;display:block}.pw input{padding-right:64px!important}
+.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;padding:6px 8px;border-radius:8px}
+#a-msg{min-height:1.3em;font-size:14px;color:var(--danger);font-weight:500}
+.go{border:0;background:var(--accent);color:#fff;font:700 16px var(--display);padding:14px;border-radius:12px;cursor:pointer;transition:filter .15s}
+.go:hover{filter:brightness(1.08)}.go:disabled{opacity:.6;cursor:wait}
+.go:focus-visible,.seg button:focus-visible,.pw button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fine{text-align:center;color:var(--muted);font-size:13px;margin:0}
+@media (max-width:860px){
+  .auth-wrap{grid-template-columns:1fr}
+  .auth-hero{padding:22px 20px 26px;gap:16px}
+  .hero-copy{margin-top:0}.hero-copy h1{font-size:38px;margin-bottom:12px}.hero-copy p{font-size:16px;margin-bottom:0}
+  .feats,.stack{display:none}
+  .auth-panel{padding:24px 20px 40px;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"></span>Notes</div>
+  <input id="q" class="search" type="search" placeholder="Search notes, tags…  (press /)">
+  <select id="sort">
+    <option value="updated">Recently edited</option>
+    <option value="created">Newest</option>
+    <option value="title">Title A–Z</option>
+    <option value="due">Reminder date</option>
+  </select>
+  <button class="btn" id="theme" title="Toggle theme">🌓</button>
+  <button class="btn" id="export" title="Download backup">⬇ Export</button>
+  <button class="btn" id="import" title="Restore backup">⬆ Import</button>
+  <input type="file" id="file" accept="application/json" hidden>
+  <button class="btn primary" id="new">+ New note</button>
+  <span id="who" style="color:var(--muted);font-size:13px"></span>
+  <button class="btn" id="logout" hidden>Sign out</button>
+</header>
+
+<div class="layout">
+  <aside id="side"></aside>
+  <main><div id="list" class="grid"></div><div id="empty" class="empty" hidden>No notes here yet. Click “+ New note” to create your first one.</div></main>
+</div>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <input id="f-title" placeholder="Title" required maxlength="120">
+    <label>Note<textarea id="f-body" placeholder="Write something…"></textarea></label>
+    <div class="row">
+      <label>Tags (comma separated)<input id="f-tags" placeholder="work, ideas"></label>
+      <label>Reminder<input id="f-due" type="datetime-local"></label>
+    </div>
+    <div class="colors" id="f-colors"></div>
+    <div class="foot">
+      <button type="button" class="btn" id="cancel">Cancel</button>
+      <button class="btn primary" id="save" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="auth">
+  <div class="auth-wrap">
+    <section class="auth-hero">
+      <div class="brand"><span class="logo"></span>Notes</div>
+      <div class="hero-copy">
+        <h1>Write it down.<br>We'll remind you.</h1>
+        <p>Notes, tags and reminders in one place. Private to your account, and there on every device you sign in from.</p>
+        <ul class="feats">
+          <li><b>Reminders</b> pop up when the time comes</li>
+          <li><b>Tags and search</b> find any note in a second</li>
+          <li><b>Your own space</b> nobody else can open your notes</li>
+        </ul>
+      </div>
+      <div class="stack" aria-hidden="true">
+        <div class="sn s1"><b>Call dentist</b><span>Tomorrow, 10:00</span></div>
+        <div class="sn s2"><b>Shopping</b><span>milk, eggs, rice, tea</span></div>
+        <div class="sn s3"><b>Trip ideas</b><span>Ooty in December?</span></div>
+        <div class="sn s4"><b>Send report</b><span>Friday, 5:00 PM</span></div>
+      </div>
+    </section>
+    <section class="auth-panel">
+      <form id="authform" novalidate>
+        <div class="seg" role="tablist" aria-label="Account">
+          <button type="button" id="tab-up" role="tab" class="on">Register</button>
+          <button type="button" id="tab-in" role="tab">Sign in</button>
+        </div>
+        <h2 id="a-title">Create your account</h2>
+        <p id="a-sub" class="sub">It's free and takes a few seconds.</p>
+        <label class="fld" id="f-name">Full name<input id="a-name" autofocus placeholder="Your name" autocomplete="name" maxlength="60"></label>
+        <label class="fld">Email<input id="a-email" type="email" placeholder="you@example.com" autocomplete="email"></label>
+        <label class="fld">Password
+          <span class="pw"><input id="a-pass" type="password" placeholder="At least 6 characters" autocomplete="new-password"><button type="button" id="a-eye" aria-label="Show password">Show</button></span>
+        </label>
+        <label class="fld" id="f-pass2">Confirm password<input id="a-pass2" type="password" placeholder="Type it again" autocomplete="new-password"></label>
+        <div id="a-msg" role="alert"></div>
+        <button class="go" id="a-go">Create account</button>
+        <p class="fine">Your notes are private. Only you can see them.</p>
+      </form>
+    </section>
+  </div>
+</dialog>
+<div id="toasts"></div>
+<script src="config.js"></script>
+
+<script>
+(() => {
+  const KEY = "notes.v1", COLORS = ["#FFC93C","#FF8FA3","#6FD8AE","#7CC4FF","#B79CFF","#FFA45C","#C3CAD3"];
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+
+  let notes = [];
+  try { notes = JSON.parse(localStorage.getItem(KEY)) || []; } catch { notes = []; }
+  const CFG = window.NOTES_CONFIG || {};
+  const cloudOn = !!(CFG.supabaseUrl && CFG.supabaseKey);
+  let sb = null, user = null, known = new Set(), saving = 0, legacy = [];
+  if (cloudOn) { legacy = notes; notes = []; } // cloud mode never keeps notes in localStorage
+  let view = "all", editingId = null, serverMode = false;
+  const TOKEN_KEY = "notes.token";
+  const authHeaders = () => { const t = localStorage.getItem(TOKEN_KEY); return {"Content-Type": "application/json", ...(t ? {Authorization: "Bearer " + t} : {})}; };
+  // Saves locally always; also pushes to the server when one is available (terminal + web stay in sync).
+  const save = () => {
+    if (cloudOn) { cloudSave(); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch { toast("Could not save locally (storage full or blocked)"); }
+    if (serverMode) fetch("/api/notes", {method: "PUT", headers: authHeaders(), body: JSON.stringify(notes)}).catch(() => toast("Server unreachable - changes kept in this browser"));
+  };
+  async function pull(first) {
+    try {
+      const r = await fetch("/api/notes", {headers: authHeaders(), cache: "no-store"});
+      if (r.status === 401) { const t = prompt("Access token:"); if (t) { localStorage.setItem(TOKEN_KEY, t); return pull(first); } return; }
+      if (!r.ok) throw 0;
+      const remote = await r.json();
+      serverMode = true;
+      if (first && !remote.length && notes.length) { save(); return; } // first run: upload existing browser notes
+      if (JSON.stringify(remote) !== JSON.stringify(notes) && !$("#dlg").open) {
+        notes = remote; try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch {} render();
+      }
+    } catch { /* static hosting: no server, stay in browser-only mode */ }
+  }
+
+  // theme
+  const th = localStorage.getItem("notes.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = th;
+  $("#theme").onclick = () => {
+    const n = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = n; localStorage.setItem("notes.theme", n);
+  };
+
+  function toast(msg) {
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+    $("#toasts").append(t); setTimeout(() => t.remove(), 6000);
+  }
+
+  function fmt(iso) { return new Date(iso).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}); }
+
+  function filtered() {
+    const q = $("#q").value.trim().toLowerCase(), now = Date.now();
+    let r = notes.filter(n => {
+      if (view === "pinned" && !n.pinned) return false;
+      if (view === "reminders" && !n.due) return false;
+      if (view === "overdue" && !(n.due && !n.done && new Date(n.due) < now)) return false;
+      if (view.startsWith("tag:") && !n.tags.includes(view.slice(4))) return false;
+      if (q && !(n.title + " " + n.body + " " + n.tags.join(" ")).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const s = $("#sort").value;
+    r.sort((a, b) => (b.pinned - a.pinned) || (
+      s === "title" ? a.title.localeCompare(b.title) :
+      s === "created" ? b.created - a.created :
+      s === "due" ? (a.due || "9").localeCompare(b.due || "9") :
+      b.updated - a.updated));
+    return r;
+  }
+
+  function renderSide() {
+    const tags = {}; notes.forEach(n => n.tags.forEach(t => tags[t] = (tags[t] || 0) + 1));
+    const overdue = notes.filter(n => n.due && !n.done && new Date(n.due) < Date.now()).length;
+    const items = [["all","All notes",notes.length],["pinned","📌 Pinned",notes.filter(n=>n.pinned).length],
+      ["reminders","⏰ Reminders",notes.filter(n=>n.due).length],["overdue","⚠ Overdue",overdue]];
+    let h = items.map(([k,l,c]) => `<button data-v="${k}" class="${view===k?"active":""}"><span>${l}</span><span>${c}</span></button>`).join("");
+    const tl = Object.keys(tags).sort();
+    if (tl.length) h += "<h3>Tags</h3>" + tl.map(t => `<button data-v="tag:${esc(t)}" class="${view==="tag:"+t?"active":""}"><span>#${esc(t)}</span><span>${tags[t]}</span></button>`).join("");
+    $("#side").innerHTML = h;
+  }
+
+  function render() {
+    renderSide();
+    const list = filtered(), now = Date.now();
+    $("#empty").hidden = list.length > 0;
+    $("#list").innerHTML = list.map(n => {
+      let due = "";
+      if (n.due) {
+        const cls = n.done ? "done" : new Date(n.due) < now ? "over" : "due";
+        due = `<span class="chip ${cls}">${n.done ? "✓ " : "⏰ "}${fmt(n.due)}</span>`;
+      }
+      return `<article class="card" data-id="${n.id}" style="--c:${n.color}">
+        <h4><span>${esc(n.title)}</span><span>${n.pinned ? "📌" : ""}</span></h4>
+        <p>${esc(n.body)}</p>
+        <div class="meta">${due}${n.tags.map(t => `<span class="chip">#${esc(t)}</span>`).join("")}</div>
+        <div class="actions">
+          <button data-a="pin" title="Pin">${n.pinned ? "Unpin" : "Pin"}</button>
+          ${n.due ? `<button data-a="done">${n.done ? "Undo" : "Done"}</button>` : ""}
+          <button data-a="edit">Edit</button>
+          <button data-a="del">Delete</button>
+        </div></article>`;
+    }).join("");
+  }
+
+  // colors picker
+  $("#f-colors").innerHTML = COLORS.map((c, i) =>
+    `<label><input type="radio" name="color" value="${c}" ${i===0?"checked":""}><span style="--c:${c}"></span></label>`).join("");
+
+  function openEditor(id) {
+    editingId = id || null;
+    const n = notes.find(x => x.id === id);
+    $("#f-title").value = n?.title || "";
+    $("#f-body").value = n?.body || "";
+    $("#f-tags").value = n?.tags.join(", ") || "";
+    $("#f-due").value = n?.due || "";
+    const c = n?.color || COLORS[0];
+    document.querySelectorAll("[name=color]").forEach(r => r.checked = r.value === c);
+    $("#dlg").showModal(); $("#f-title").focus();
+  }
+
+  $("#form").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("#f-title").value.trim(); if (!title) return;
+    const data = {
+      title, body: $("#f-body").value,
+      tags: [...new Set($("#f-tags").value.split(",").map(t => t.trim().toLowerCase().replace(/^#/, "")).filter(Boolean))],
+      due: $("#f-due").value || "", color: document.querySelector("[name=color]:checked").value, updated: Date.now()
+    };
+    if (editingId) {
+      const n = notes.find(x => x.id === editingId);
+      if (n.due !== data.due) { n.notified = false; n.done = false; }
+      Object.assign(n, data);
+    } else notes.push({id: uid(), created: Date.now(), pinned: false, done: false, notified: false, ...data});
+    save(); render(); $("#dlg").close();
+    if (data.due && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  });
+  $("#cancel").onclick = () => $("#dlg").close();
+
+  $("#new").onclick = () => openEditor();
+  $("#list").onclick = e => {
+    const card = e.target.closest(".card"); if (!card) return;
+    const n = notes.find(x => x.id === card.dataset.id), a = e.target.dataset.a;
+    if (a === "pin") { n.pinned = !n.pinned; }
+    else if (a === "done") { n.done = !n.done; }
+    else if (a === "del") { if (!confirm(`Delete "${n.title}"?`)) return; notes = notes.filter(x => x !== n); }
+    else { openEditor(n.id); return; }
+    n.updated = Date.now(); save(); render();
+  };
+  $("#side").onclick = e => { const b = e.target.closest("button"); if (b) { view = b.dataset.v; render(); } };
+  $("#q").oninput = render; $("#sort").onchange = render;
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("#q").focus(); }
+  });
+
+  // backup
+  $("#export").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(notes, null, 2)], {type: "application/json"}));
+    a.download = `notes-backup-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $("#import").onclick = () => $("#file").click();
+  $("#file").onchange = async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      if (!Array.isArray(data)) throw 0;
+      const ids = new Set(notes.map(n => n.id));
+      data.filter(n => n && n.title && !ids.has(n.id)).forEach(n => notes.push({
+        id: n.id || uid(), title: String(n.title), body: String(n.body || ""), tags: Array.isArray(n.tags) ? n.tags : [],
+        due: n.due || "", color: n.color || COLORS[0], pinned: !!n.pinned, done: !!n.done, notified: !!n.notified,
+        created: n.created || Date.now(), updated: n.updated || Date.now()}));
+      save(); render(); toast("Backup imported");
+    } catch { toast("That file isn't a valid notes backup"); }
+    e.target.value = "";
+  };
+
+  // reminders: check every 20s
+  function checkReminders() {
+    const now = Date.now(); let changed = false;
+    notes.forEach(n => {
+      if (n.due && !n.done && !n.notified && new Date(n.due) <= now) {
+        n.notified = true; changed = true;
+        toast(`⏰ Reminder: ${n.title}`);
+        if ("Notification" in window && Notification.permission === "granted") new Notification("Reminder", {body: n.title});
+      }
+    });
+    if (changed) { save(); render(); }
+  }
+  setInterval(checkReminders, 20000);
+  addEventListener("storage", e => { if (!cloudOn && e.key === KEY) { try { notes = JSON.parse(e.newValue) || []; render(); } catch {} } });
+
+  // ---------- cloud (Supabase): accounts + per-user notes ----------
+  async function cloudSave() {
+    if (!sb || !user) return;
+    saving++;
+    try {
+      const keep = new Set(notes.map(n => n.id));
+      const gone = [...known].filter(id => !keep.has(id));
+      const rows = notes.map(n => ({id: n.id, data: n, updated: n.updated}));
+      const a = rows.length ? await sb.from("notes").upsert(rows) : {};
+      const b = gone.length ? await sb.from("notes").delete().in("id", gone) : {};
+      const err = a.error || b.error;
+      if (err) toast("Sync failed: " + err.message); else known = keep;
+    } finally { saving--; }
+  }
+  async function cloudPull() {
+    if (!sb || !user || saving || $("#dlg").open) return;
+    const {data, error} = await sb.from("notes").select("id,data");
+    if (error) { toast("Could not load notes: " + error.message); return; }
+    const remote = data.map(r => r.data);
+    known = new Set(remote.map(n => n.id));
+    if (!remote.length && legacy.length) { // first sign-in: move this browser's old notes into the account
+      notes = legacy; legacy = []; try { localStorage.removeItem(KEY); } catch {}
+      render(); cloudSave(); toast("Moved your existing notes into your account"); return;
+    }
+    const by = a => JSON.stringify([...a].sort((x, y) => x.id < y.id ? -1 : 1));
+    if (by(remote) !== by(notes)) { notes = remote; render(); }
+  }
+  function onUser(u) {
+    if (u && user && u.id === user.id) return;
+    user = u;
+    if (u) {
+      $("#auth").close(); $("#who").textContent = "👤 " + ((u.user_metadata && u.user_metadata.name) || u.email); $("#logout").hidden = false; cloudPull();
+    } else {
+      notes = []; known = new Set(); render(); $("#who").textContent = ""; $("#logout").hidden = true;
+      if (!$("#auth").open) $("#auth").showModal();
+    }
+  }
+  let mode = "up", libError = ""; // "up" = register, "in" = sign in
+  function setMode(m) {
+    mode = m; const up = m === "up";
+    $("#tab-up").classList.toggle("on", up); $("#tab-in").classList.toggle("on", !up);
+    $("#tab-up").setAttribute("aria-selected", up); $("#tab-in").setAttribute("aria-selected", !up);
+    $("#a-title").textContent = up ? "Create your account" : "Welcome back";
+    $("#a-sub").textContent = up ? "It's free and takes a few seconds." : "Sign in to open your notes.";
+    $("#f-name").hidden = $("#f-pass2").hidden = !up;
+    $("#a-go").textContent = up ? "Create account" : "Sign in";
+    $("#a-pass").autocomplete = up ? "new-password" : "current-password";
+    $("#a-msg").textContent = "";
+  }
+  async function authSubmit(e) {
+    e.preventDefault();
+    const msg = $("#a-msg"), btn = $("#a-go"); msg.style.color = "var(--danger)"; msg.textContent = "";
+    const name = $("#a-name").value.trim(), email = $("#a-email").value.trim(), password = $("#a-pass").value;
+    if (mode === "up" && !name) { msg.textContent = "Please enter your name."; return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = "Please enter a valid email address."; return; }
+    if (password.length < 6) { msg.textContent = "Password must be at least 6 characters."; return; }
+    if (mode === "up" && password !== $("#a-pass2").value) { msg.textContent = "Passwords do not match."; return; }
+    if (!sb) { msg.textContent = libError || "Still loading, wait a few seconds and try again."; return; }
+    btn.disabled = true; btn.textContent = "Please wait…";
+    try {
+      const r = mode === "up"
+        ? await sb.auth.signUp({email, password, options: {data: {name}}})
+        : await sb.auth.signInWithPassword({email, password});
+      if (r.error) { msg.textContent = r.error.message; return; }
+      if (mode === "up" && !r.data.session) { // email confirmation is turned on in Supabase
+        msg.style.color = "var(--muted)"; msg.textContent = "Account created! Check your email and click the confirmation link, then sign in.";
+        setMode("in"); $("#a-msg").style.color = "var(--muted)"; $("#a-msg").textContent = "Account created! Confirm your email, then sign in here.";
+      }
+      $("#a-pass").value = $("#a-pass2").value = "";
+    } catch (err) {
+      console.error(err);
+      msg.textContent = "Error: " + (err && err.message ? err.message : err);
+    } finally { btn.disabled = false; btn.textContent = mode === "up" ? "Create account" : "Sign in"; }
+  }
+  function initCloud() {
+    $("#authform").addEventListener("submit", authSubmit);
+    $("#tab-up").onclick = () => setMode("up");
+    $("#tab-in").onclick = () => setMode("in");
+    $("#a-eye").onclick = () => {
+      const show = $("#a-pass").type === "password";
+      $("#a-pass").type = $("#a-pass2").type = show ? "text" : "password";
+      $("#a-eye").textContent = show ? "Hide" : "Show";
+    };
+    $("#logout").onclick = () => sb && sb.auth.signOut();
+    setMode("up");
+    $("#auth").addEventListener("cancel", e => e.preventDefault()); // can't dismiss the login box
+    $("#auth").showModal();
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+    s.onerror = () => { libError = "Could not load the sign-in library (jsdelivr.net). Check your internet, ad-blocker or VPN."; $("#a-msg").textContent = libError; };
+    s.onload = () => {
+      try {
+        sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+        sb.auth.onAuthStateChange((_e, session) => onUser(session ? session.user : null));
+        setInterval(cloudPull, 10000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) cloudPull(); });
+      } catch (err) { libError = "Setup error: " + err.message; $("#a-msg").textContent = libError; console.error(err); }
+    };
+    document.head.append(s);
+  }
+
+  render(); checkReminders();
+  if (cloudOn) initCloud(); else { pull(true); setInterval(() => pull(false), 4000); }
+})();
+</script>
+</body>
+</html>
